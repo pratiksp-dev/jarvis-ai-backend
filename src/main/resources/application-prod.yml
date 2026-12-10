@@ -1,6 +1,9 @@
 app:
   security:
     enabled: ${APP_SECURITY_ENABLED:false}
+  windows-agent:
+    enabled: ${TEJAS_AGENT_ENABLED:false}
+    auto-start: ${TEJAS_AGENT_AUTO_START:false}
 
 spring:
   jpa:

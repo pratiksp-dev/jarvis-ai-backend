@@ -1,6 +1,9 @@
 spring:
   application:
     name: jarvis-backend
+  web:
+    resources:
+      static-locations: classpath:/static/,file:../frontend/dist/,file:frontend/dist/
   config:
     import: optional:file:.env[.properties],optional:file:../.env[.properties]
   profiles:
@@ -43,3 +46,24 @@ app:
     enabled: ${APP_SECURITY_ENABLED:false}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  integrations:
+    search:
+      duckduckgo-base-url: ${SEARCH_DDG_URL:https://api.duckduckgo.com}
+      wikimedia-base-url: ${SEARCH_WIKIMEDIA_URL:https://en.wikipedia.org}
+      rss-search-base-url: ${SEARCH_RSS_URL:https://news.google.com}
+    news:
+      top-url: ${NEWS_TOP_URL:https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en}
+      india-url: ${NEWS_INDIA_URL:https://news.google.com/rss/headlines/section/topic/NATION?hl=en-IN&gl=IN&ceid=IN:en}
+      technology-url: ${NEWS_TECH_URL:https://feeds.bbci.co.uk/news/technology/rss.xml}
+      business-url: ${NEWS_BUSINESS_URL:https://feeds.bbci.co.uk/news/business/rss.xml}
+      science-url: ${NEWS_SCIENCE_URL:https://feeds.bbci.co.uk/news/science_and_environment/rss.xml}
+      world-url: ${NEWS_WORLD_URL:https://feeds.bbci.co.uk/news/world/rss.xml}
+    currency:
+      frankfurter-base-url: ${CURRENCY_FRANKFURTER_URL:https://api.frankfurter.dev}
+  windows-agent:
+    enabled: ${TEJAS_AGENT_ENABLED:true}
+    auto-start: ${TEJAS_AGENT_AUTO_START:true}
+    working-dir: ${TEJAS_AGENT_DIR:}
+    url: ${TEJAS_AGENT_URL:ws://127.0.0.1:8765}
+    token: ${TEJAS_AGENT_TOKEN:}
+    timeout-ms: ${TEJAS_AGENT_TIMEOUT_MS:60000}

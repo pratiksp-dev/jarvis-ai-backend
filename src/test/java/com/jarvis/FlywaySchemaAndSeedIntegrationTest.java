@@ -48,11 +48,11 @@ class FlywaySchemaAndSeedIntegrationTest {
         AssistantSettings settings = settingsRepository.findById(AssistantSettings.DEFAULT_ROW_ID)
                 .orElseThrow();
 
-        assertThat(settings.getAssistantName()).isEqualTo("Jarvis");
+        assertThat(settings.getAssistantName()).isEqualTo("Tejas");
         assertThat(settings.getPreferredVoiceLang()).isEqualTo("en-IN");
-        assertThat(settings.getVoiceMode()).isEqualTo(VoiceMode.CLICK_TO_TALK);
+        assertThat(settings.getVoiceMode()).isEqualTo(VoiceMode.CONTINUOUS);
         assertThat(settings.isAutoSpeak()).isTrue();
-        assertThat(settings.getStandbyTimeoutSec()).isEqualTo(12);
+        assertThat(settings.getStandbyTimeoutSec()).isEqualTo(25);
     }
 
     @Test

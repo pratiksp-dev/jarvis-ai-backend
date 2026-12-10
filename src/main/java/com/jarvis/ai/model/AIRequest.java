@@ -8,5 +8,15 @@ import java.util.List;
 public record AIRequest(
         String systemPrompt,
         List<AIHistoryTurn> history,
-        String userMessage
-) {}
+        String userMessage,
+        List<ToolDefinition> tools,
+        List<AIImageAttachment> attachments
+) {
+    public AIRequest(String systemPrompt, List<AIHistoryTurn> history, String userMessage) {
+        this(systemPrompt, history, userMessage, List.of(), List.of());
+    }
+
+    public AIRequest(String systemPrompt, List<AIHistoryTurn> history, String userMessage, List<ToolDefinition> tools) {
+        this(systemPrompt, history, userMessage, tools, List.of());
+    }
+}

@@ -25,3 +25,5 @@ app:
       timeout-ms: 5000
   security:
     enabled: false
+  windows-agent:
+    auto-start: false

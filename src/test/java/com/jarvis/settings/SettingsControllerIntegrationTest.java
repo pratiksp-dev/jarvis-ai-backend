@@ -28,9 +28,9 @@ class SettingsControllerIntegrationTest {
     void readsAndUpdatesSyncedAssistantSettingsWithoutExposingPasscodeHash() throws Exception {
         mockMvc.perform(get("/api/v1/settings"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.assistantName").value("Jarvis"))
+                .andExpect(jsonPath("$.assistantName").value("Tejas"))
                 .andExpect(jsonPath("$.preferredVoiceLang").value("en-IN"))
-                .andExpect(jsonPath("$.voiceMode").value("CLICK_TO_TALK"))
+                .andExpect(jsonPath("$.voiceMode").value("CONTINUOUS"))
                 .andExpect(jsonPath("$.passcodeHash").doesNotExist());
 
         mockMvc.perform(put("/api/v1/settings")
