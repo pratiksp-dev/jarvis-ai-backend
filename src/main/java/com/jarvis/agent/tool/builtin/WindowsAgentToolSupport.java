@@ -2,7 +2,6 @@ package com.jarvis.agent.tool.builtin;
 
 import com.jarvis.agent.tool.ToolExecutionResult;
 import com.jarvis.integration.desktop.service.WindowsAgentClient;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -19,28 +18,6 @@ final class WindowsAgentToolSupport {
             return "";
         }
         return String.valueOf(arguments.get(key)).trim();
-    }
-
-    static ToolExecutionResult clientOpenUrlResult(
-            String summary,
-            String url,
-            String label,
-            Map<String, Object> extraData
-    ) {
-        Map<String, Object> data = new LinkedHashMap<>();
-        if (extraData != null) {
-            data.putAll(extraData);
-        }
-        data.put("mode", "browser_client_fallback");
-        data.put("url", url);
-        data.put("tabOpened", true);
-        data.put("screenInspected", false);
-        data.put("clientAction", Map.of(
-                "type", "OPEN_URL",
-                "url", url,
-                "label", (label == null || label.isBlank()) ? "Open Link" : label
-        ));
-        return ToolExecutionResult.verifiedSuccess(summary, data);
     }
 
     static ToolExecutionResult invokeAgent(

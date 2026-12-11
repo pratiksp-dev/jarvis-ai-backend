@@ -17,14 +17,9 @@ import org.springframework.stereotype.Component;
 public class BrowserMediaControlTool implements AgentTool {
 
     private final WindowsAgentClient windowsAgentClient;
-    private final BrowserUrlResolver browserUrlResolver;
 
-    public BrowserMediaControlTool(
-            WindowsAgentClient windowsAgentClient,
-            BrowserUrlResolver browserUrlResolver
-    ) {
+    public BrowserMediaControlTool(WindowsAgentClient windowsAgentClient) {
         this.windowsAgentClient = windowsAgentClient;
-        this.browserUrlResolver = browserUrlResolver;
     }
 
     @Override
@@ -61,44 +56,6 @@ public class BrowserMediaControlTool implements AgentTool {
             action = "play";
         }
         String query = WindowsAgentToolSupport.stringArg(arguments, "query");
-        if (!windowsAgentClient.isReachable()) {
-            if ("play".equalsIgnoreCase(action) || "search".equalsIgnoreCase(action)) {
-                if ("search".equalsIgnoreCase(action)) {
-                    String searchUrl = query.isBlank()
-                            ? "https://www.youtube.com/"
-                            : browserUrlResolver.buildYouTubeSearchUrl(query);
-                    String summary = query.isBlank()
-                            ? "Opened YouTube in your browser."
-                            : "Opened YouTube search results for '" + query + "' (" + searchUrl + ") in your browser.";
-                    return WindowsAgentToolSupport.clientOpenUrlResult(
-                            summary,
-                            searchUrl,
-                            "Open YouTube",
-                            Map.of("action", "search", "query", query)
-                    );
-                }
-                BrowserUrlResolver.YouTubeResolution resolved = browserUrlResolver.resolveYouTubeWatchOrSearchUrl(query);
-                String label = query.isBlank() ? "Open YouTube" : "Play on YouTube";
-                String summary = query.isBlank()
-                        ? "Opened YouTube in your browser."
-                        : resolved.directVideoResolved()
-                                ? "Found and prepared YouTube video for '" + query + "' (" + resolved.url() + ") to open in your browser."
-                                : "Opened YouTube search for '" + query + "' (" + resolved.url() + ") in your browser.";
-                return WindowsAgentToolSupport.clientOpenUrlResult(
-                        summary,
-                        resolved.url(),
-                        label,
-                        Map.of(
-                                "action", "play",
-                                "query", query,
-                                "directVideoResolved", resolved.directVideoResolved()
-                        )
-                );
-            }
-            return ToolExecutionResult.failed(
-                    "In-tab media control '" + action + "' (pause, next, fullscreen, or ad-skipping) requires the local Windows companion agent connected to Chrome."
-            );
-        }
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("action", action);
         if (!query.isBlank()) {
