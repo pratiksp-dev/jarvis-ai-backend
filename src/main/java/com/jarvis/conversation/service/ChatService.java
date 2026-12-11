@@ -27,6 +27,7 @@ import com.jarvis.common.config.AppProperties;
 import com.jarvis.common.exception.ResourceNotFoundException;
 import com.jarvis.conversation.dto.ChatRequest;
 import com.jarvis.conversation.dto.ChatResponse;
+import com.jarvis.conversation.dto.ClientActionResponse;
 import com.jarvis.conversation.model.Conversation;
 import com.jarvis.conversation.model.InputMode;
 import com.jarvis.conversation.model.Message;
@@ -169,6 +170,7 @@ public class ChatService {
 
             int round = 0;
             boolean usedReadScreen = false;
+            List<ClientActionResponse> clientActions = new ArrayList<>();
             while (aiResponse.hasToolCalls() && round < MAX_TOOL_ROUNDS) {
                 round++;
                 markTaskStatus(session.taskRun(), TaskStatus.EXECUTING);
@@ -219,6 +221,7 @@ public class ChatService {
                     if ("read_screen".equals(tool.name()) && result.success()) {
                         usedReadScreen = true;
                     }
+                    collectClientAction(result, clientActions);
 
                     Map<String, Object> payload = new LinkedHashMap<>();
                     payload.put("success", result.success());
@@ -263,6 +266,7 @@ public class ChatService {
                 );
             }
 
+            final List<ClientActionResponse> finalClientActions = List.copyOf(clientActions);
             final AIResponse finalResponse = aiResponse;
             return transactionTemplate.execute(status -> {
                 Conversation conversation = session.conversation();
@@ -292,7 +296,8 @@ public class ChatService {
                         assistantMessage.getCreatedAt(),
                         taskRun.getId(),
                         TaskStatus.COMPLETED,
-                        null
+                        null,
+                        finalClientActions
                 );
             });
         } catch (RuntimeException ex) {
@@ -451,6 +456,22 @@ public class ChatService {
         }
         String title = firstMessage.length() <= 60 ? firstMessage : firstMessage.substring(0, 57) + "...";
         return conversationRepository.save(new Conversation(title, device));
+    }
+
+    private void collectClientAction(ToolExecutionResult result, List<ClientActionResponse> collector) {
+        if (result == null || !result.success() || result.data() == null) {
+            return;
+        }
+        Object rawAction = result.data().get("clientAction");
+        if (!(rawAction instanceof Map<?, ?> actionMap)) {
+            return;
+        }
+        String type = actionMap.get("type") != null ? String.valueOf(actionMap.get("type")).trim() : "";
+        String url = actionMap.get("url") != null ? String.valueOf(actionMap.get("url")).trim() : "";
+        String label = actionMap.get("label") != null ? String.valueOf(actionMap.get("label")).trim() : "Open Link";
+        if ("OPEN_URL".equalsIgnoreCase(type) && url.matches("(?i)^https?://.+")) {
+            collector.add(new ClientActionResponse("OPEN_URL", url, label.isBlank() ? "Open Link" : label));
+        }
     }
 
     private String serializeSafe(Object value) {

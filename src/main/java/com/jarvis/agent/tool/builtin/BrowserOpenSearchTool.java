@@ -16,9 +16,14 @@ import org.springframework.stereotype.Component;
 public class BrowserOpenSearchTool implements AgentTool {
 
     private final WindowsAgentClient windowsAgentClient;
+    private final BrowserUrlResolver browserUrlResolver;
 
-    public BrowserOpenSearchTool(WindowsAgentClient windowsAgentClient) {
+    public BrowserOpenSearchTool(
+            WindowsAgentClient windowsAgentClient,
+            BrowserUrlResolver browserUrlResolver
+    ) {
         this.windowsAgentClient = windowsAgentClient;
+        this.browserUrlResolver = browserUrlResolver;
     }
 
     @Override
@@ -53,7 +58,20 @@ public class BrowserOpenSearchTool implements AgentTool {
         String query = WindowsAgentToolSupport.stringArg(arguments, "query");
 
         if (!url.isBlank()) {
-            String normalizedUrl = url.matches("(?i)^https?://.*") ? url : "https://" + url;
+            String normalizedUrl;
+            try {
+                normalizedUrl = browserUrlResolver.sanitizeHttpUrl(url);
+            } catch (IllegalArgumentException ex) {
+                return ToolExecutionResult.failed(ex.getMessage());
+            }
+            if (!windowsAgentClient.isReachable()) {
+                return WindowsAgentToolSupport.clientOpenUrlResult(
+                        "Prepared direct link to open " + normalizedUrl + " in your browser.",
+                        normalizedUrl,
+                        "Open Link",
+                        Map.of("action", "browser_open_url")
+                );
+            }
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
                     "browser_open_url",
@@ -65,12 +83,34 @@ public class BrowserOpenSearchTool implements AgentTool {
             return ToolExecutionResult.failed("Either query or url is required.");
         }
         if (query.matches("(?i)^(?:https?://|www\\.|[a-z0-9-]+(?:\\.[a-z0-9-]+)+(?:[/?#:]|$)).*")) {
-            String directUrl = query.matches("(?i)^https?://.*") ? query : "https://" + query;
+            String directUrl;
+            try {
+                directUrl = browserUrlResolver.sanitizeHttpUrl(query);
+            } catch (IllegalArgumentException ex) {
+                return ToolExecutionResult.failed(ex.getMessage());
+            }
+            if (!windowsAgentClient.isReachable()) {
+                return WindowsAgentToolSupport.clientOpenUrlResult(
+                        "Prepared direct link to open " + directUrl + " in your browser.",
+                        directUrl,
+                        "Open Link",
+                        Map.of("action", "browser_open_url")
+                );
+            }
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
                     "browser_open_url",
                     Map.of("url", directUrl),
                     res -> "Opened " + res.getOrDefault("url", directUrl) + " directly in a browser tab without screen inspection."
+            );
+        }
+        if (!windowsAgentClient.isReachable()) {
+            String googleUrl = browserUrlResolver.buildGoogleSearchUrl(query);
+            return WindowsAgentToolSupport.clientOpenUrlResult(
+                    "Opened Google search results for '" + query + "' (" + googleUrl + ") in your browser.",
+                    googleUrl,
+                    "Open Google Search",
+                    Map.of("action", "browser_open_search", "query", query)
             );
         }
         return WindowsAgentToolSupport.invokeAgent(

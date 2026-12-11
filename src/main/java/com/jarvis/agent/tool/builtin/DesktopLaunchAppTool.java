@@ -17,9 +17,14 @@ import org.springframework.stereotype.Component;
 public class DesktopLaunchAppTool implements AgentTool {
 
     private final WindowsAgentClient windowsAgentClient;
+    private final BrowserUrlResolver browserUrlResolver;
 
-    public DesktopLaunchAppTool(WindowsAgentClient windowsAgentClient) {
+    public DesktopLaunchAppTool(
+            WindowsAgentClient windowsAgentClient,
+            BrowserUrlResolver browserUrlResolver
+    ) {
         this.windowsAgentClient = windowsAgentClient;
+        this.browserUrlResolver = browserUrlResolver;
     }
 
     @Override
@@ -57,7 +62,20 @@ public class DesktopLaunchAppTool implements AgentTool {
         }
         String target = WindowsAgentToolSupport.stringArg(arguments, "target");
         if (!target.isBlank() && isLikelyWebTarget(target)) {
-            String normalizedUrl = target.matches("(?i)^https?://.*") ? target : "https://" + target;
+            String normalizedUrl;
+            try {
+                normalizedUrl = browserUrlResolver.sanitizeHttpUrl(target);
+            } catch (IllegalArgumentException ex) {
+                return ToolExecutionResult.failed(ex.getMessage());
+            }
+            if (!windowsAgentClient.isReachable()) {
+                return WindowsAgentToolSupport.clientOpenUrlResult(
+                        "Prepared direct link to open " + normalizedUrl + " in your browser.",
+                        normalizedUrl,
+                        "Open Link",
+                        Map.of("action", "browser_open_url")
+                );
+            }
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
                     "browser_open_url",

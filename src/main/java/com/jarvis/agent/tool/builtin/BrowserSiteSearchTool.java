@@ -19,9 +19,14 @@ import org.springframework.stereotype.Component;
 public class BrowserSiteSearchTool implements AgentTool {
 
     private final WindowsAgentClient windowsAgentClient;
+    private final BrowserUrlResolver browserUrlResolver;
 
-    public BrowserSiteSearchTool(WindowsAgentClient windowsAgentClient) {
+    public BrowserSiteSearchTool(
+            WindowsAgentClient windowsAgentClient,
+            BrowserUrlResolver browserUrlResolver
+    ) {
         this.windowsAgentClient = windowsAgentClient;
+        this.browserUrlResolver = browserUrlResolver;
     }
 
     @Override
@@ -58,6 +63,28 @@ public class BrowserSiteSearchTool implements AgentTool {
             return ToolExecutionResult.failed("Target site is required (e.g. 'youtube', 'amazon', 'github', or 'current').");
         }
         String query = WindowsAgentToolSupport.stringArg(arguments, "query");
+
+        if (!windowsAgentClient.isReachable()) {
+            try {
+                BrowserUrlResolver.ResolvedSiteTarget target = browserUrlResolver.resolveSiteTarget(site, query);
+                String summary = query.isBlank()
+                        ? "Opened " + target.displayName() + " (" + target.url() + ") in your browser."
+                        : "Opened " + target.displayName() + " search for '" + query + "' (" + target.url() + ") in your browser.";
+                return WindowsAgentToolSupport.clientOpenUrlResult(
+                        summary,
+                        target.url(),
+                        "Open " + target.displayName(),
+                        Map.of(
+                                "action", "browser_search_site",
+                                "site", target.displayName(),
+                                "query", query,
+                                "searchBoxSubmitted", !query.isBlank()
+                        )
+                );
+            } catch (IllegalArgumentException ex) {
+                return ToolExecutionResult.failed(ex.getMessage());
+            }
+        }
 
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("site", site);
