@@ -499,10 +499,10 @@ public class CompositeWindowsAgentClient implements WindowsAgentClient {
                             "Owner mismatch on requested device pairing."
                     );
                 }
-                Optional<AgentPairing> active = ownerMatched.stream()
+                List<AgentPairing> activeList = ownerMatched.stream()
                         .filter(p -> !p.isRevoked())
-                        .findFirst();
-                if (active.isEmpty()) {
+                        .toList();
+                if (activeList.isEmpty()) {
                     return PairingResolution.error(
                             DesktopAgentErrorCode.DESKTOP_AGENT_NOT_PAIRED,
                             "Windows companion pairing has been revoked. Re-pair this device to continue.",
@@ -511,24 +511,16 @@ public class CompositeWindowsAgentClient implements WindowsAgentClient {
                             "Device pairing exists only in REVOKED state."
                     );
                 }
-                return PairingResolution.paired(active.get());
-            }
-
-            // Cross-device isolation: if caller is itself a Windows workstation without its own pairing,
-            // never route its commands to another Windows machine!
-            Optional<Device> callerDevice = deviceRepository.findByDeviceUid(callerUid);
-            if (callerDevice.isPresent() && callerDevice.get().getDeviceType() == DeviceType.WINDOWS_PWA) {
-                return PairingResolution.error(
-                        DesktopAgentErrorCode.DESKTOP_AGENT_NOT_PAIRED,
-                        "This Windows device is not paired with a desktop companion agent.",
-                        callerUid,
-                        callerDevice.get().getDeviceName(),
-                        "Windows client device has no paired agent record."
-                );
+                AgentPairing chosen = activeList.stream()
+                        .filter(p -> relayRegistry.isOnline(p.getPairingId()))
+                        .findFirst()
+                        .orElse(activeList.get(0));
+                return PairingResolution.paired(chosen);
             }
         }
 
-        // Non-Windows companion device (e.g. Android phone/tablet) or unspecified deviceUid:
+        // Non-Windows companion device (e.g. Android phone/tablet) or another browser session
+        // belonging to the same authenticated operator (callerOwnerKey):
         // select strictly from paired Windows workstations belonging to callerOwnerKey.
         List<AgentPairing> ownerPairings = pairingRepository.findByOwnerKeyOrderByCreatedAtDesc(callerOwnerKey);
         if (ownerPairings.isEmpty()) {

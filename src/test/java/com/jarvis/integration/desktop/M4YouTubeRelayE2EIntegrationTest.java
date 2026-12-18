@@ -129,7 +129,7 @@ class M4YouTubeRelayE2EIntegrationTest {
         authHeaders.add(HttpHeaders.COOKIE, sessionCookie);
         authHeaders.add("X-CSRF-Token", csrfToken);
 
-        // 2. Before pairing: /api/v1/agent/status reports DESKTOP_AGENT_NOT_PAIRED
+        // 2. Before pairing: /api/v1/agent/status reports DESKTOP_AGENT_NOT_INSTALLED
         ResponseEntity<JsonNode> beforePairStatus = restTemplate.exchange(
                 "/api/v1/agent/status",
                 HttpMethod.GET,
@@ -137,7 +137,7 @@ class M4YouTubeRelayE2EIntegrationTest {
                 JsonNode.class
         );
         assertThat(beforePairStatus.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(beforePairStatus.getBody().path("statusCode").asText()).isEqualTo("DESKTOP_AGENT_NOT_PAIRED");
+        assertThat(beforePairStatus.getBody().path("statusCode").asText()).isEqualTo("DESKTOP_AGENT_NOT_INSTALLED");
         assertThat(beforePairStatus.getBody().path("paired").asBoolean()).isFalse();
 
         // 3. Create pairing credential and verify DESKTOP_AGENT_OFFLINE

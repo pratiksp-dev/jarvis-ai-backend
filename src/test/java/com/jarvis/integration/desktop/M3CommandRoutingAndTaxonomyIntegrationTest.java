@@ -128,12 +128,12 @@ class M3CommandRoutingAndTaxonomyIntegrationTest {
         assertThat(notInstalled.success()).isFalse();
         assertThat(notInstalled.data()).containsEntry("statusCode", DesktopAgentErrorCode.DESKTOP_AGENT_NOT_INSTALLED.name());
 
-        // 3. Windows device registered with no pairing -> DESKTOP_AGENT_NOT_PAIRED
+        // 3. Windows device registered with no pairing for operator -> DESKTOP_AGENT_NOT_INSTALLED
         deviceService.registerOrUpdate(new DeviceRegistrationRequest("win-unpaired-1", "Unpaired PC", DeviceType.WINDOWS_PWA));
         ToolContext winUnpairedCtx = new ToolContext(1L, 2L, "win-unpaired-1", null, null, null, null, "owner-m3");
         ToolExecutionResult notPaired = mediaTool.execute(winUnpairedCtx, Map.of("action", "play", "query", "Kesariya"));
         assertThat(notPaired.success()).isFalse();
-        assertThat(notPaired.data()).containsEntry("statusCode", DesktopAgentErrorCode.DESKTOP_AGENT_NOT_PAIRED.name());
+        assertThat(notPaired.data()).containsEntry("statusCode", DesktopAgentErrorCode.DESKTOP_AGENT_NOT_INSTALLED.name());
 
         // 4. Pairing created, agent offline -> DESKTOP_AGENT_OFFLINE
         pairingService.createPairing(new CreatePairingRequest("win-paired-1", "Paired PC", "owner-m3"));
@@ -236,11 +236,11 @@ class M3CommandRoutingAndTaxonomyIntegrationTest {
             assertThat(crossOwnerRes.success()).isFalse();
             assertThat(crossOwnerRes.data()).containsEntry("statusCode", DesktopAgentErrorCode.DESKTOP_AGENT_NOT_PAIRED.name());
 
-            deviceService.registerOrUpdate(new DeviceRegistrationRequest("win-other-pc", "Other Windows PC", DeviceType.WINDOWS_PWA));
+            // New browser session belonging to the same operator (owner-a) resolves to owner-a's online paired workstation
+            deviceService.registerOrUpdate(new DeviceRegistrationRequest("win-other-pc", "New Browser Session", DeviceType.WINDOWS_PWA));
             ToolContext otherWinCtx = new ToolContext(2L, 12L, "win-other-pc", null, null, null, null, "owner-a");
-            ToolExecutionResult crossDeviceRes = mediaTool.execute(otherWinCtx, Map.of("action", "play", "query", "Kesariya"));
-            assertThat(crossDeviceRes.success()).isFalse();
-            assertThat(crossDeviceRes.data()).containsEntry("statusCode", DesktopAgentErrorCode.DESKTOP_AGENT_NOT_PAIRED.name());
+            ToolExecutionResult sameOwnerSessionRes = mediaTool.execute(otherWinCtx, Map.of("action", "play", "query", "Kesariya"));
+            assertThat(sameOwnerSessionRes.success()).isTrue();
 
             // 3. Unsupported / unregistered capability -> DESKTOP_TOOL_NOT_REGISTERED
             ToolExecutionResult unregisteredRes = zipTool.execute(androidOwnerA, Map.of("operation", "create", "sourcePath", "Desktop/jarvis"));
