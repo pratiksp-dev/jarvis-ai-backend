@@ -20,14 +20,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 /**
  * Strictly loopback-bound WebSocket client connecting to {@code windows-agent} over {@code 127.0.0.1}
- * using the paired {@code x-tejas-agent-token} credential.
+ * for local development only.
  */
-@Service
-public class WebSocketWindowsAgentClient implements WindowsAgentClient {
+@Component("loopbackWindowsAgentClient")
+public class WebSocketWindowsAgentClient {
 
     private static final Logger log = LoggerFactory.getLogger(WebSocketWindowsAgentClient.class);
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
@@ -73,7 +73,6 @@ public class WebSocketWindowsAgentClient implements WindowsAgentClient {
         return current;
     }
 
-    @Override
     public Map<String, Object> invoke(String action, Map<String, Object> params) {
         if (!enabled) {
             throw new AIProviderException("Windows desktop companion is disabled in configuration.");
@@ -140,7 +139,6 @@ public class WebSocketWindowsAgentClient implements WindowsAgentClient {
         }
     }
 
-    @Override
     public boolean isReachable() {
         if (!enabled) return false;
         try {
@@ -157,12 +155,18 @@ public class WebSocketWindowsAgentClient implements WindowsAgentClient {
         }
     }
 
-    @Override
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public boolean hasConfiguredToken() {
+        return token != null && !token.isBlank();
+    }
+
     public boolean isScreenInspecting() {
         return screenInspecting.get();
     }
 
-    @Override
     public void setScreenInspecting(boolean active) {
         screenInspecting.set(active);
     }

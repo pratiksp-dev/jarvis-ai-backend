@@ -61,6 +61,7 @@ public class DesktopDeleteFileTool implements AgentTool {
         }
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "delete_file",
                 Map.of("targetPath", targetPath),
                 res -> "Deleted and verified removal of " + res.getOrDefault("deletedPath", targetPath) + "."

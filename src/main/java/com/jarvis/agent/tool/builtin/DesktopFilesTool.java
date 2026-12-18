@@ -28,7 +28,7 @@ public class DesktopFilesTool implements AgentTool {
 
     @Override
     public String description() {
-        return "List directory contents or find files by name inside Desktop, Documents, or Downloads on this Windows PC.";
+        return "Read-only text listing/search of files inside Desktop, Documents, or Downloads. Does NOT open Windows File Explorer on screen. Whenever the user asks to OPEN a folder on screen, call open_desktop_folder instead and NEVER claim File Explorer opened unless open_desktop_folder succeeded.";
     }
 
     @Override
@@ -67,6 +67,7 @@ public class DesktopFilesTool implements AgentTool {
             }
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
+                    context,
                     "find_files",
                     params,
                     res -> "Found " + res.getOrDefault("count", 0) + " matching file(s) for '" + query + "'."
@@ -81,6 +82,7 @@ public class DesktopFilesTool implements AgentTool {
         }
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "list_files",
                 params,
                 res -> "Listed " + res.getOrDefault("count", 0) + " item(s) in " + res.getOrDefault("directory", "folder") + "."

@@ -28,7 +28,7 @@ public class BrowserOpenSearchTool implements AgentTool {
 
     @Override
     public String description() {
-        return "Action-only: general Google web search using Google's native search input (when NO specific site is named) or direct URL open via 'url'. For searching INSIDE YouTube, Amazon, GitHub, Wikipedia, or another named site, always use browser_search_site instead.";
+        return "Action-only: general web search in Chrome using the search engine's native search input (when NO specific site is named) or direct URL open via 'url'. Whenever the user names a specific site (like ChatGPT, YouTube, Amazon, GitHub, Wikipedia, or Reddit), ALWAYS use browser_search_site instead.";
     }
 
     @Override
@@ -56,6 +56,7 @@ public class BrowserOpenSearchTool implements AgentTool {
             String normalizedUrl = url.matches("(?i)^https?://.*") ? url : "https://" + url;
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
+                    context,
                     "browser_open_url",
                     Map.of("url", normalizedUrl),
                     res -> "Opened " + res.getOrDefault("url", normalizedUrl) + " in a browser tab without screen inspection."
@@ -68,6 +69,7 @@ public class BrowserOpenSearchTool implements AgentTool {
             String directUrl = query.matches("(?i)^https?://.*") ? query : "https://" + query;
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
+                    context,
                     "browser_open_url",
                     Map.of("url", directUrl),
                     res -> "Opened " + res.getOrDefault("url", directUrl) + " directly in a browser tab without screen inspection."
@@ -75,6 +77,7 @@ public class BrowserOpenSearchTool implements AgentTool {
         }
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "browser_open_search",
                 Map.of("query", query),
                 res -> "Opened Google search results for '" + query + "' (" + res.getOrDefault("url", "https://www.google.com")

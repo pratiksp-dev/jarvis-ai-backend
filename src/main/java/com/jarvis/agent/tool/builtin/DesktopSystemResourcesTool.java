@@ -44,6 +44,7 @@ public class DesktopSystemResourcesTool implements AgentTool {
     public ToolExecutionResult execute(ToolContext context, Map<String, Object> arguments) {
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "get_system_resources",
                 Map.of(),
                 res -> "RAM used: " + res.getOrDefault("memoryUsedPercent", "?") + "% ("

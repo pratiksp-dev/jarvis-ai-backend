@@ -69,6 +69,7 @@ public class DesktopZipTool implements AgentTool {
             }
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
+                    context,
                     "create_zip",
                     params,
                     res -> "Created ZIP archive at " + res.getOrDefault("zipPath", zipPath) + "."
@@ -87,6 +88,7 @@ public class DesktopZipTool implements AgentTool {
             }
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
+                    context,
                     "extract_zip",
                     params,
                     res -> "Extracted ZIP to " + res.getOrDefault("destinationFolder", "destination") + "."

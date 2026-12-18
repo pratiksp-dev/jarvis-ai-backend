@@ -25,10 +25,12 @@ public class WebCorsConfig implements WebMvcConfigurer {
                         .filter(origin -> !origin.isEmpty())
                         .toList()
                 : List.of();
+        boolean wildcardOrigin = origins.stream().anyMatch("*"::equals);
         registry.addMapping("/api/**")
                 .allowedOrigins(origins.toArray(String[]::new))
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("Content-Type", "Authorization", "X-Device-Uid")
+                .allowedHeaders("Content-Type", "Authorization", "X-Device-Uid", "X-CSRF-Token")
+                .allowCredentials(!origins.isEmpty() && !wildcardOrigin)
                 .maxAge(3600);
     }
 }

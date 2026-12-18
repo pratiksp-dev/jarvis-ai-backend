@@ -31,7 +31,7 @@ public class BrowserSiteSearchTool implements AgentTool {
 
     @Override
     public String description() {
-        return "Action-only: open a specific website (e.g. youtube, amazon, github, wikipedia, reddit, google, or 'current' for the open site) and optionally search INSIDE that site using its native search bar without playing or reading results. Do NOT use this when the user asks to PLAY a song or video (use browser_media_control action='play' instead).";
+        return "Action-only: open a specific website (e.g. youtube, chatgpt, amazon, github, wikipedia, reddit, google, or 'current' for the open site) and optionally search or submit a prompt INSIDE that site using its native search bar or prompt box (including ChatGPT's prompt composer) without playing or reading results. Do NOT use this when the user asks to PLAY a song or video (use browser_media_control action='play' instead).";
     }
 
     @Override
@@ -39,8 +39,8 @@ public class BrowserSiteSearchTool implements AgentTool {
         return Map.of(
                 "type", "object",
                 "properties", Map.of(
-                        "site", Map.of("type", "string", "description", "Target website name or URL (e.g. 'youtube', 'github', 'amazon', 'wikipedia', 'reddit', 'google', or 'current' for active tab)."),
-                        "query", Map.of("type", "string", "description", "Optional search text to enter in that site's own search box. Leave empty to open homepage only.")
+                        "site", Map.of("type", "string", "description", "Target website name or URL (e.g. 'youtube', 'chatgpt', 'github', 'amazon', 'wikipedia', 'reddit', 'google', or 'current' for active tab)."),
+                        "query", Map.of("type", "string", "description", "Optional search text or prompt to enter in that site's own search bar or prompt composer (such as ChatGPT). Leave empty to open homepage only.")
                 ),
                 "required", List.of("site")
         );
@@ -67,6 +67,7 @@ public class BrowserSiteSearchTool implements AgentTool {
 
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "browser_search_site",
                 params,
                 res -> {

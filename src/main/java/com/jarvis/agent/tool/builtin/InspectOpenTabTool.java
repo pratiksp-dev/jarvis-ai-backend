@@ -52,6 +52,7 @@ public class InspectOpenTabTool implements AgentTool {
         try {
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
+                    context,
                     "inspect_open_browser_tab",
                     Map.of(),
                     res -> "Read open tab '" + res.getOrDefault("title", "Untitled") + "' (" + res.getOrDefault("url", "") + ")."

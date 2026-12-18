@@ -76,6 +76,7 @@ public class ShareSendTool implements AgentTool {
         params.put("phase", "prepare");
         ToolExecutionResult prep = WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "send_file_or_message",
                 params,
                 res -> res.get("message") != null
@@ -143,6 +144,7 @@ public class ShareSendTool implements AgentTool {
         String finalPlatform = formatPlatformName(WindowsAgentToolSupport.stringArg(arguments, "platform"));
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "send_file_or_message",
                 params,
                 res -> res.get("message") != null

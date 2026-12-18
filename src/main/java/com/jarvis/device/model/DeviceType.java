@@ -6,6 +6,7 @@ package com.jarvis.device.model;
 public enum DeviceType {
     WINDOWS_PWA,
     ANDROID_MOBILE_PWA,
+    ANDROID_MOBILE_COMPANION,
     ANDROID_TABLET_PWA,
     OTHER
 }

@@ -39,14 +39,29 @@ public class DeviceSession {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
+    @Column(name = "session_secret_hash", length = 128)
+    private String sessionSecretHash;
+
+    @Column(name = "csrf_token", length = 64)
+    private String csrfToken;
+
+    @Column(name = "last_used_at")
+    private Instant lastUsedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     protected DeviceSession() {}
 
     public DeviceSession(Device device, String tokenId, Instant expiresAt) {
+        this(device, tokenId, null, null, expiresAt);
+    }
+
+    public DeviceSession(Device device, String tokenId, String sessionSecretHash, String csrfToken, Instant expiresAt) {
         this.device = device;
         this.tokenId = tokenId;
+        this.sessionSecretHash = sessionSecretHash;
+        this.csrfToken = csrfToken;
         this.expiresAt = expiresAt;
         this.revoked = false;
     }
@@ -85,6 +100,22 @@ public class DeviceSession {
 
     public Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    public String getSessionSecretHash() {
+        return sessionSecretHash;
+    }
+
+    public String getCsrfToken() {
+        return csrfToken;
+    }
+
+    public Instant getLastUsedAt() {
+        return lastUsedAt;
+    }
+
+    public void markUsed() {
+        this.lastUsedAt = Instant.now();
     }
 
     public Instant getCreatedAt() {

@@ -64,6 +64,7 @@ public class BrowserMediaControlTool implements AgentTool {
         String finalAction = action;
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "browser_media_control",
                 params,
                 res -> {

@@ -44,6 +44,12 @@ public class AssistantSettings {
     @Column(name = "passcode_hash", length = 100)
     private String passcodeHash;
 
+    @Column(name = "failed_passcode_attempts", nullable = false)
+    private int failedPasscodeAttempts = 0;
+
+    @Column(name = "passcode_locked_until")
+    private Instant passcodeLockedUntil;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -113,6 +119,22 @@ public class AssistantSettings {
 
     public void setPasscodeHash(String passcodeHash) {
         this.passcodeHash = passcodeHash;
+    }
+
+    public int getFailedPasscodeAttempts() {
+        return failedPasscodeAttempts;
+    }
+
+    public void setFailedPasscodeAttempts(int failedPasscodeAttempts) {
+        this.failedPasscodeAttempts = failedPasscodeAttempts;
+    }
+
+    public Instant getPasscodeLockedUntil() {
+        return passcodeLockedUntil;
+    }
+
+    public void setPasscodeLockedUntil(Instant passcodeLockedUntil) {
+        this.passcodeLockedUntil = passcodeLockedUntil;
     }
 
     public Instant getUpdatedAt() {

@@ -101,6 +101,7 @@ public class PrivilegedSystemTool implements AgentTool {
         String finalAction = action;
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "privileged_system_action",
                 params,
                 res -> res.get("message") != null

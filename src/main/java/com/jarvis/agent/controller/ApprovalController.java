@@ -3,6 +3,9 @@ package com.jarvis.agent.controller;
 import com.jarvis.agent.dto.ApprovalDecisionRequest;
 import com.jarvis.agent.dto.ApprovalRequestResponse;
 import com.jarvis.agent.service.ApprovalService;
+import com.jarvis.auth.filter.OperatorAuthFilter;
+import com.jarvis.device.model.DeviceSession;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -34,18 +37,28 @@ public class ApprovalController {
     @PostMapping("/{id}/approve")
     public ResponseEntity<ApprovalRequestResponse> approve(
             @PathVariable Long id,
-            @Valid @RequestBody(required = false) ApprovalDecisionRequest request
+            @Valid @RequestBody(required = false) ApprovalDecisionRequest request,
+            HttpServletRequest httpRequest
     ) {
-        String deviceUid = request != null ? request.deviceUid() : null;
+        String deviceUid = resolveEffectiveDeviceUid(request, httpRequest);
         return ResponseEntity.ok(approvalService.approve(id, deviceUid));
     }
 
     @PostMapping("/{id}/deny")
     public ResponseEntity<ApprovalRequestResponse> deny(
             @PathVariable Long id,
-            @Valid @RequestBody(required = false) ApprovalDecisionRequest request
+            @Valid @RequestBody(required = false) ApprovalDecisionRequest request,
+            HttpServletRequest httpRequest
     ) {
-        String deviceUid = request != null ? request.deviceUid() : null;
+        String deviceUid = resolveEffectiveDeviceUid(request, httpRequest);
         return ResponseEntity.ok(approvalService.deny(id, deviceUid));
+    }
+
+    private String resolveEffectiveDeviceUid(ApprovalDecisionRequest request, HttpServletRequest httpRequest) {
+        Object attr = httpRequest.getAttribute(OperatorAuthFilter.SESSION_ATTR);
+        if (attr instanceof DeviceSession session && session.getDevice() != null) {
+            return session.getDevice().getDeviceUid();
+        }
+        return request != null ? request.deviceUid() : null;
     }
 }

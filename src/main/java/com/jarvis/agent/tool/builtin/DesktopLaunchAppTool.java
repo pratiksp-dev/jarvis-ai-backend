@@ -29,7 +29,7 @@ public class DesktopLaunchAppTool implements AgentTool {
 
     @Override
     public String description() {
-        return "Launch ANY installed non-privileged Windows application automatically (discovered via Windows Start Menu Apps, plus quick aliases like antigravity, chrome, msedge, code, whatsapp, spotify, terminal, paint, snipping, notepad, calc, explorer, outlook, word, excel, powerpoint, winrar, discord, settings, bluetooth, wifi, sound, display). For websites like youtube.com or google.com, always use browser_search_site instead.";
+        return "Launch ANY installed non-privileged desktop application (for example antigravity, code, whatsapp, spotify, terminal, paint, snipping, notepad, calc, explorer, outlook, word, excel, powerpoint, winrar, discord). NEVER call this for Chrome/browsers when the user also mentions ANY website, URL, or web search (e.g. 'open Chrome and search ChatGPT' or 'open YouTube')—always use browser_open_search or browser_search_site instead, because those tools already open Chrome to the target page.";
     }
 
     @Override
@@ -60,6 +60,7 @@ public class DesktopLaunchAppTool implements AgentTool {
             String normalizedUrl = target.matches("(?i)^https?://.*") ? target : "https://" + target;
             return WindowsAgentToolSupport.invokeAgent(
                     windowsAgentClient,
+                    context,
                     "browser_open_url",
                     Map.of("url", normalizedUrl),
                     res -> "Opened " + res.getOrDefault("url", normalizedUrl) + " in browser tab."
@@ -72,6 +73,7 @@ public class DesktopLaunchAppTool implements AgentTool {
         }
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "launch_app",
                 params,
                 res -> {

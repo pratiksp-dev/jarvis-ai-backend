@@ -29,7 +29,7 @@ public class SystemSettingsTool implements AgentTool {
 
     @Override
     public String description() {
-        return "Open allowlisted Windows Settings pages (bluetooth, wifi, sound, display, power, apps, privacy, updates, cast, main), connect a Bluetooth device automatically without admin prompt, list paired Bluetooth or audio devices, or control system volume/mute.";
+        return "Open allowlisted Windows Settings pages (bluetooth, wifi, sound, display, power, apps, privacy, updates, cast, main), turn Bluetooth on or off (toggle_bluetooth), connect a Bluetooth device automatically without admin prompt, list paired Bluetooth or audio devices, or control system volume/mute.";
     }
 
     @Override
@@ -39,11 +39,15 @@ public class SystemSettingsTool implements AgentTool {
                 "properties", Map.of(
                         "action", Map.of(
                                 "type", "string",
-                                "description", "One of: open_setting, connect_bluetooth, list_bluetooth_devices, list_audio_devices, set_volume, volume_mute, volume_unmute."
+                                "description", "One of: open_setting, toggle_bluetooth, connect_bluetooth, list_bluetooth_devices, list_audio_devices, set_volume, volume_mute, volume_unmute."
                         ),
                         "setting", Map.of(
                                 "type", "string",
                                 "description", "For open_setting: bluetooth, wifi, sound, display, power, apps, privacy, updates, cast, network, or settings."
+                        ),
+                        "state", Map.of(
+                                "type", "string",
+                                "description", "For toggle_bluetooth: 'on' or 'off'."
                         ),
                         "deviceName", Map.of(
                                 "type", "string",
@@ -70,6 +74,7 @@ public class SystemSettingsTool implements AgentTool {
             return ToolExecutionResult.failed("action is required for system_settings_action.");
         }
         String setting = WindowsAgentToolSupport.stringArg(arguments, "setting");
+        String state = WindowsAgentToolSupport.stringArg(arguments, "state");
         String deviceName = WindowsAgentToolSupport.stringArg(arguments, "deviceName");
         Object level = arguments != null ? arguments.get("level") : null;
 
@@ -77,6 +82,9 @@ public class SystemSettingsTool implements AgentTool {
         params.put("action", action);
         if (!setting.isBlank()) {
             params.put("setting", setting);
+        }
+        if (!state.isBlank()) {
+            params.put("state", state);
         }
         if (!deviceName.isBlank()) {
             params.put("deviceName", deviceName);
@@ -88,13 +96,14 @@ public class SystemSettingsTool implements AgentTool {
         String finalAction = action;
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "system_settings_action",
                 params,
                 res -> switch (finalAction.toLowerCase()) {
                     case "open_setting" -> "Opened Windows " + res.getOrDefault("label", setting) + " settings.";
-                    case "connect_bluetooth" -> res.get("message") != null
+                    case "toggle_bluetooth", "connect_bluetooth" -> res.get("message") != null
                             ? String.valueOf(res.get("message"))
-                            : "Opened Bluetooth connection controls.";
+                            : "Updated Bluetooth settings.";
                     case "list_bluetooth_devices" -> "Found " + res.getOrDefault("count", 0) + " Windows Bluetooth device(s).";
                     case "list_audio_devices" -> "Found " + res.getOrDefault("count", 0) + " Windows audio device(s).";
                     case "set_volume" -> "Set Windows master volume to " + res.getOrDefault("volumePercent", level) + "%.";

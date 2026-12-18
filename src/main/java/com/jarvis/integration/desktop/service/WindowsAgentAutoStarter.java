@@ -88,6 +88,7 @@ public class WindowsAgentAutoStarter {
             pb.redirectErrorStream(true);
             pb.environment().put("AGENT_PORT", String.valueOf(port));
             pb.environment().put("TEJAS_AGENT_TOKEN", token);
+            pb.environment().put("TEJAS_AGENT_LOCAL_SERVER", "true");
 
             Process process = pb.start();
             managedProcess.set(process);

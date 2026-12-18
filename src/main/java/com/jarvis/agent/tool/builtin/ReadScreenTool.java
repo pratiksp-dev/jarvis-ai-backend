@@ -8,6 +8,7 @@ import com.jarvis.ai.model.AIImageAttachment;
 import com.jarvis.ai.model.AIRequest;
 import com.jarvis.ai.model.AIResponse;
 import com.jarvis.ai.service.AIProviderRouter;
+import com.jarvis.integration.desktop.service.DesktopAgentException;
 import com.jarvis.integration.desktop.service.WindowsAgentClient;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,10 +68,10 @@ public class ReadScreenTool implements AgentTool {
 
         windowsAgentClient.setScreenInspecting(true);
         try {
-            Map<String, Object> capture = windowsAgentClient.invoke("read_screen", Map.of());
+            Map<String, Object> capture = windowsAgentClient.invoke(context, "read_screen", Map.of());
             Object rawBase64 = capture.get("imageBase64");
             if (rawBase64 == null || String.valueOf(rawBase64).isBlank()) {
-                return ToolExecutionResult.failed("Windows agent did not return a screen frame.");
+                return ToolExecutionResult.failed("DESKTOP_ACTION_FAILED: Windows agent did not return a screen frame.");
             }
             String mimeType = capture.get("mimeType") != null ? String.valueOf(capture.get("mimeType")) : "image/png";
             AIImageAttachment frame = new AIImageAttachment(mimeType, String.valueOf(rawBase64));
@@ -92,18 +93,24 @@ public class ReadScreenTool implements AgentTool {
             safePayload.put("ephemeral", true);
             safePayload.put("savedToDisk", false);
             safePayload.put("visionDisclosure", VISION_DISCLOSURE);
+            for (String metaKey : List.of("statusCode", "callId", "deviceId", "deviceAlias", "agentMode", "executionStatus", "acknowledged")) {
+                if (capture.containsKey(metaKey)) {
+                    safePayload.put(metaKey, capture.get(metaKey));
+                }
+            }
 
             return ToolExecutionResult.verifiedSuccess(
                     answer + "\n\n(" + VISION_DISCLOSURE + ")",
                     safePayload
             );
+        } catch (DesktopAgentException ex) {
+            return WindowsAgentToolSupport.structuredFailure(ex);
         } catch (IllegalStateException ex) {
             return ToolExecutionResult.failed(
-                    "Windows desktop companion agent is not connected on 127.0.0.1. Start windows-agent to enable screen reading. Details: "
-                            + ex.getMessage()
+                    "DESKTOP_AGENT_OFFLINE: Windows desktop companion agent is offline. Details: " + ex.getMessage()
             );
         } catch (Exception ex) {
-            return ToolExecutionResult.failed("Explicit screen reading failed: " + ex.getMessage());
+            return ToolExecutionResult.failed("DESKTOP_ACTION_FAILED: Explicit screen reading failed: " + ex.getMessage());
         } finally {
             windowsAgentClient.setScreenInspecting(false);
         }

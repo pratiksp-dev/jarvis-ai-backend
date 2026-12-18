@@ -77,6 +77,7 @@ public class DiscoverAppsTool implements AgentTool {
 
         return WindowsAgentToolSupport.invokeAgent(
                 windowsAgentClient,
+                context,
                 "discover_apps",
                 params,
                 res -> {

@@ -1,8 +1,10 @@
 app:
   security:
-    enabled: ${APP_SECURITY_ENABLED:false}
+    enabled: ${APP_SECURITY_ENABLED:true}
   windows-agent:
     enabled: ${TEJAS_AGENT_ENABLED:false}
+    relay-enabled: ${TEJAS_AGENT_RELAY_ENABLED:false}
+    local-loopback-enabled: ${TEJAS_AGENT_LOCAL_LOOPBACK_ENABLED:false}
     auto-start: ${TEJAS_AGENT_AUTO_START:false}
 
 spring:

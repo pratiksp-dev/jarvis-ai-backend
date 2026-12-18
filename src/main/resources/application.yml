@@ -42,6 +42,13 @@ app:
       base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
       model: ${GEMINI_MODEL:gemini-flash-lite-latest}
       timeout-ms: ${GEMINI_TIMEOUT_MS:20000}
+  tts:
+    elevenlabs:
+      api-key: ${ELEVENLABS_API_KEY:}
+      voice-id: ${ELEVENLABS_VOICE_ID:onwK4e9ZLuTAKqWW03F9}
+      model-id: ${ELEVENLABS_MODEL_ID:eleven_multilingual_v2}
+      base-url: ${ELEVENLABS_BASE_URL:https://api.elevenlabs.io}
+      timeout-ms: ${ELEVENLABS_TIMEOUT_MS:15000}
   security:
     enabled: ${APP_SECURITY_ENABLED:false}
   cors:
@@ -62,6 +69,8 @@ app:
       frankfurter-base-url: ${CURRENCY_FRANKFURTER_URL:https://api.frankfurter.dev}
   windows-agent:
     enabled: ${TEJAS_AGENT_ENABLED:true}
+    relay-enabled: ${TEJAS_AGENT_RELAY_ENABLED:false}
+    local-loopback-enabled: ${TEJAS_AGENT_LOCAL_LOOPBACK_ENABLED:true}
     auto-start: ${TEJAS_AGENT_AUTO_START:true}
     working-dir: ${TEJAS_AGENT_DIR:}
     url: ${TEJAS_AGENT_URL:ws://127.0.0.1:8765}
