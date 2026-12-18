@@ -56,10 +56,10 @@ public class PhoneWhatsAppTool implements AgentTool {
     public ToolExecutionResult prepareForApproval(ToolContext context, Map<String, Object> arguments) {
         Map<String, Object> params = buildParams(arguments, "prepare");
         if (!params.containsKey("recipient") && !params.containsKey("phoneNumber")) {
-            return ToolExecutionResult.failure("recipient or phoneNumber is required for WhatsApp messaging.");
+            return ToolExecutionResult.failed("recipient or phoneNumber is required for WhatsApp messaging.");
         }
         if (!params.containsKey("message")) {
-            return ToolExecutionResult.failure("message is required for WhatsApp messaging.");
+            return ToolExecutionResult.failed("message is required for WhatsApp messaging.");
         }
 
         ToolExecutionResult prep = WindowsAgentToolSupport.invokeAgent(
@@ -90,10 +90,10 @@ public class PhoneWhatsAppTool implements AgentTool {
     public ToolExecutionResult execute(ToolContext context, Map<String, Object> arguments) {
         Map<String, Object> params = buildParams(arguments, "execute");
         if (!params.containsKey("recipient") && !params.containsKey("phoneNumber")) {
-            return ToolExecutionResult.failure("recipient or phoneNumber is required for WhatsApp messaging.");
+            return ToolExecutionResult.failed("recipient or phoneNumber is required for WhatsApp messaging.");
         }
         if (!params.containsKey("message")) {
-            return ToolExecutionResult.failure("message is required for WhatsApp messaging.");
+            return ToolExecutionResult.failed("message is required for WhatsApp messaging.");
         }
 
         return WindowsAgentToolSupport.invokeAgent(

@@ -51,7 +51,7 @@ public class PhoneContactsTool implements AgentTool {
     public ToolExecutionResult execute(ToolContext context, Map<String, Object> arguments) {
         String query = WindowsAgentToolSupport.stringArg(arguments, "query");
         if (query.isBlank()) {
-            return ToolExecutionResult.failure("query is required to search contacts.");
+            return ToolExecutionResult.failed("query is required to search contacts.");
         }
         return WindowsAgentToolSupport.invokeAgent(
                 agentClient,

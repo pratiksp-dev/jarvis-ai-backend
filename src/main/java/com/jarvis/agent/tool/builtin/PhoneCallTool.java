@@ -54,7 +54,7 @@ public class PhoneCallTool implements AgentTool {
     public ToolExecutionResult prepareForApproval(ToolContext context, Map<String, Object> arguments) {
         Map<String, Object> params = buildParams(arguments, "prepare");
         if (!params.containsKey("contactName") && !params.containsKey("phoneNumber")) {
-            return ToolExecutionResult.failure("contactName or phoneNumber is required to place a phone call.");
+            return ToolExecutionResult.failed("contactName or phoneNumber is required to place a phone call.");
         }
 
         ToolExecutionResult prep = WindowsAgentToolSupport.invokeAgent(
@@ -85,7 +85,7 @@ public class PhoneCallTool implements AgentTool {
     public ToolExecutionResult execute(ToolContext context, Map<String, Object> arguments) {
         Map<String, Object> params = buildParams(arguments, "execute");
         if (!params.containsKey("contactName") && !params.containsKey("phoneNumber")) {
-            return ToolExecutionResult.failure("contactName or phoneNumber is required to place a phone call.");
+            return ToolExecutionResult.failed("contactName or phoneNumber is required to place a phone call.");
         }
         return WindowsAgentToolSupport.invokeAgent(
                 agentClient,

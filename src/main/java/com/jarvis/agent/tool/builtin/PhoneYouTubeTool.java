@@ -70,7 +70,7 @@ public class PhoneYouTubeTool implements AgentTool {
         String query = WindowsAgentToolSupport.stringArg(arguments, "query");
         String videoId = WindowsAgentToolSupport.stringArg(arguments, "videoId");
         if (!"open".equals(action) && query.isBlank() && videoId.isBlank()) {
-            return ToolExecutionResult.failure("A query or videoId is required for YouTube " + action + ".");
+            return ToolExecutionResult.failed("A query or videoId is required for YouTube " + action + ".");
         }
 
         Map<String, Object> params = new LinkedHashMap<>();

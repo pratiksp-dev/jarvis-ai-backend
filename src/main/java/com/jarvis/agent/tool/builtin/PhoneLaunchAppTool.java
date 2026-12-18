@@ -54,7 +54,7 @@ public class PhoneLaunchAppTool implements AgentTool {
         String appName = WindowsAgentToolSupport.stringArg(arguments, "appName");
         String packageName = WindowsAgentToolSupport.stringArg(arguments, "packageName");
         if (appName.isBlank() && packageName.isBlank()) {
-            return ToolExecutionResult.failure("appName or packageName is required to open an Android app.");
+            return ToolExecutionResult.failed("appName or packageName is required to open an Android app.");
         }
         Map<String, Object> params = new LinkedHashMap<>();
         if (!appName.isBlank()) params.put("appName", appName);

@@ -61,7 +61,7 @@ public class PhoneMediaControlTool implements AgentTool {
     public ToolExecutionResult execute(ToolContext context, Map<String, Object> arguments) {
         String action = WindowsAgentToolSupport.stringArg(arguments, "action").toLowerCase(Locale.ROOT);
         if (action.isBlank()) {
-            return ToolExecutionResult.failure("action is required for phone_media_control.");
+            return ToolExecutionResult.failed("action is required for phone_media_control.");
         }
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("action", action);
