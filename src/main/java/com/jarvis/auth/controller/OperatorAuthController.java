@@ -10,6 +10,7 @@ import com.jarvis.device.model.DeviceSession;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -79,6 +80,12 @@ public class OperatorAuthController {
             HttpServletRequest request
     ) {
         return ResponseEntity.ok(authService.revokeSession(sessionId, currentSession(request)));
+    }
+
+    @PostMapping("/sessions/revoke-others")
+    public ResponseEntity<Map<String, Object>> revokeOtherSessions(HttpServletRequest request) {
+        int revokedCount = authService.revokeOtherSessions(currentSession(request));
+        return ResponseEntity.ok(Map.of("revokedCount", revokedCount));
     }
 
     private DeviceSession currentSession(HttpServletRequest request) {

@@ -262,8 +262,10 @@ public class OperatorAuthService {
 
     public List<SessionSummaryResponse> listSessions(DeviceSession currentSession) {
         String currentTokenId = currentSession != null ? currentSession.getTokenId() : null;
+        Instant now = Instant.now();
         return transactionTemplate.execute(status ->
                 sessionRepository.findAllByOrderByCreatedAtDesc().stream()
+                        .filter(s -> !s.isRevoked() && s.getExpiresAt() != null && s.getExpiresAt().isAfter(now))
                         .map(s -> new SessionSummaryResponse(
                                 s.getTokenId(),
                                 s.getDevice() != null ? s.getDevice().getDeviceUid() : null,
@@ -277,6 +279,26 @@ public class OperatorAuthService {
                         ))
                         .toList()
         );
+    }
+
+    public int revokeOtherSessions(DeviceSession currentSession) {
+        String currentTokenId = currentSession != null ? currentSession.getTokenId() : null;
+        Instant now = Instant.now();
+        Integer count = transactionTemplate.execute(status -> {
+            int revoked = 0;
+            for (DeviceSession s : sessionRepository.findAllByOrderByCreatedAtDesc()) {
+                if (!s.isRevoked()
+                        && s.getExpiresAt() != null
+                        && s.getExpiresAt().isAfter(now)
+                        && (currentTokenId == null || !currentTokenId.equals(s.getTokenId()))) {
+                    s.revoke();
+                    sessionRepository.save(s);
+                    revoked++;
+                }
+            }
+            return revoked;
+        });
+        return count != null ? count : 0;
     }
 
     public SessionSummaryResponse revokeSession(String tokenId, DeviceSession currentSession) {
