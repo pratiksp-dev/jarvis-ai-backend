@@ -412,8 +412,13 @@ public class ChatService {
             locationSegment = "Location: unavailable (permission not granted or unsupported)";
         }
 
-        return "Local Time: %s | TimeZone: %s | %s"
-                .formatted(localTime, timeZone, locationSegment);
+        String uid = request.deviceUid() != null ? request.deviceUid().trim().toLowerCase(Locale.ROOT) : "";
+        String platformSegment = uid.startsWith("android-")
+                ? " | Client Platform: ANDROID_MOBILE_COMPANION (user is on the Android phone app — ALWAYS use phone_* tools such as phone_launch_app, phone_whatsapp_message, phone_youtube_control, phone_place_call, phone_set_alarm; NEVER use Windows/desktop tools like launch_desktop_app, browser_media_control, or send_file_or_message)"
+                : "";
+
+        return "Local Time: %s | TimeZone: %s | %s%s"
+                .formatted(localTime, timeZone, locationSegment, platformSegment);
     }
 
     private List<AIHistoryTurn> loadHistoryIfExisting(Long conversationId) {
