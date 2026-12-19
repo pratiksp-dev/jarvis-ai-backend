@@ -105,6 +105,7 @@ class MobileCompanionRelayIntegrationTest {
                         "phone_place_call",
                         "phone_whatsapp_message",
                         "phone_check_permissions",
+                        "phone_get_device_info",
                         "shell_exec"
                 )
         )), true).get(5, TimeUnit.SECONDS);
@@ -113,6 +114,7 @@ class MobileCompanionRelayIntegrationTest {
         assertThat(registerAck.path("type").asText()).isEqualTo("ACK");
         assertThat(relayRegistry.hasCapability(pairing.pairingId(), "phone_whatsapp_message")).isTrue();
         assertThat(relayRegistry.hasCapability(pairing.pairingId(), "phone_place_call")).isTrue();
+        assertThat(relayRegistry.hasCapability(pairing.pairingId(), "phone_get_device_info")).isTrue();
         assertThat(relayRegistry.hasCapability(pairing.pairingId(), "shell_exec")).isFalse();
 
         // Risk level & registration checks
@@ -196,5 +198,116 @@ class MobileCompanionRelayIntegrationTest {
 
         responder.join(5000);
         ws.sendClose(WebSocket.NORMAL_CLOSURE, "done").get(5, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void routesPhoneAndDesktopActionsIndependentlyWhenWindowsAndAndroidAreBothOnline() throws Exception {
+        CreatePairingResponse winPairing = pairingService.createPairing(
+                new CreatePairingRequest("win-dual-1", "Windows Workstation", "dual-owner", DeviceType.WINDOWS_PWA)
+        );
+        CreatePairingResponse androidPairing = pairingService.createPairing(
+                new CreatePairingRequest("android-dual-1", "Google Pixel 10 Pro XL", "dual-owner", DeviceType.ANDROID_MOBILE_COMPANION)
+        );
+
+        URI wsUri = URI.create("ws://localhost:" + port + "/ws/agent");
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+        BlockingQueue<String> winIncoming = new LinkedBlockingQueue<>();
+        BlockingQueue<String> androidIncoming = new LinkedBlockingQueue<>();
+
+        WebSocket winWs = connectAndRegister(client, wsUri, winPairing, "win-dual-1", List.of("browser_open_url"), winIncoming);
+        WebSocket androidWs = connectAndRegister(client, wsUri, androidPairing, "android-dual-1", List.of("phone_media_control"), androidIncoming);
+
+        assertThat(relayRegistry.isOnline(winPairing.pairingId())).isTrue();
+        assertThat(relayRegistry.isOnline(androidPairing.pairingId())).isTrue();
+
+        // Responder for Windows (expects browser_open_url even when caller context is android-dual-1)
+        Thread winResponder = startSingleCommandResponder(winWs, winIncoming, Map.of("opened", true));
+        // Responder for Android (expects phone_media_control even when caller context is win-dual-1)
+        Thread androidResponder = startSingleCommandResponder(androidWs, androidIncoming, Map.of("verified", true));
+
+        ToolContext fromWindowsCtx = new ToolContext(2L, 2L, "win-dual-1", null, null, null, "Asia/Kolkata", "dual-owner");
+        Map<String, Object> phoneRes = agentClient.invoke(fromWindowsCtx, "phone_media_control", Map.of("action", "pause"));
+        assertThat(phoneRes).containsEntry("deviceId", androidPairing.pairingId());
+
+        ToolContext fromAndroidCtx = new ToolContext(2L, 3L, "android-dual-1", null, null, null, "Asia/Kolkata", "dual-owner");
+        Map<String, Object> winRes = agentClient.invoke(fromAndroidCtx, "browser_open_url", Map.of("url", "https://example.com"));
+        assertThat(winRes).containsEntry("deviceId", winPairing.pairingId());
+
+        winResponder.join(5000);
+        androidResponder.join(5000);
+
+        // Disconnecting Android does not affect Windows online status.
+        androidWs.sendClose(WebSocket.NORMAL_CLOSURE, "android-sleep").get(5, TimeUnit.SECONDS);
+        Thread.sleep(100);
+        assertThat(relayRegistry.isOnline(androidPairing.pairingId())).isFalse();
+        assertThat(relayRegistry.isOnline(winPairing.pairingId())).isTrue();
+
+        winWs.sendClose(WebSocket.NORMAL_CLOSURE, "done").get(5, TimeUnit.SECONDS);
+    }
+
+    private WebSocket connectAndRegister(
+            HttpClient client,
+            URI wsUri,
+            CreatePairingResponse pairing,
+            String deviceUid,
+            List<String> capabilities,
+            BlockingQueue<String> incoming
+    ) throws Exception {
+        StringBuilder frameBuf = new StringBuilder();
+        WebSocket ws = client.newWebSocketBuilder()
+                .header("x-tejas-pairing-id", pairing.pairingId())
+                .header("x-tejas-agent-secret", pairing.pairingSecret())
+                .header("x-tejas-device-uid", deviceUid)
+                .buildAsync(wsUri, new WebSocket.Listener() {
+                    @Override
+                    public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
+                        frameBuf.append(data);
+                        if (last) {
+                            incoming.add(frameBuf.toString());
+                            frameBuf.setLength(0);
+                        }
+                        webSocket.request(1);
+                        return null;
+                    }
+                })
+                .get(5, TimeUnit.SECONDS);
+
+        ws.sendText(objectMapper.writeValueAsString(Map.of(
+                "type", "REGISTER",
+                "pairingId", pairing.pairingId(),
+                "deviceUid", deviceUid,
+                "capabilities", capabilities
+        )), true).get(5, TimeUnit.SECONDS);
+        JsonNode ack = objectMapper.readTree(incoming.poll(5, TimeUnit.SECONDS));
+        assertThat(ack.path("type").asText()).isEqualTo("ACK");
+        return ws;
+    }
+
+    private Thread startSingleCommandResponder(
+            WebSocket ws,
+            BlockingQueue<String> incoming,
+            Map<String, Object> resultPayload
+    ) {
+        Thread t = new Thread(() -> {
+            try {
+                String raw = incoming.poll(5, TimeUnit.SECONDS);
+                if (raw == null) return;
+                JsonNode cmd = objectMapper.readTree(raw);
+                String callId = cmd.path("callId").asText();
+                ws.sendText(objectMapper.writeValueAsString(Map.of(
+                        "type", "COMMAND_ACK",
+                        "callId", callId
+                )), true).get(5, TimeUnit.SECONDS);
+                ws.sendText(objectMapper.writeValueAsString(Map.of(
+                        "type", "RESULT",
+                        "callId", callId,
+                        "ok", true,
+                        "result", resultPayload
+                )), true).get(5, TimeUnit.SECONDS);
+            } catch (Exception ignored) {
+            }
+        });
+        t.start();
+        return t;
     }
 }

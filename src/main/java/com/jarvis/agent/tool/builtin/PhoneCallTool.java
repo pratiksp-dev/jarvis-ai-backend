@@ -51,6 +51,16 @@ public class PhoneCallTool implements AgentTool {
     }
 
     @Override
+    public String summarizeForApproval(Map<String, Object> arguments) {
+        String contactName = WindowsAgentToolSupport.stringArg(arguments, "contactName");
+        String phoneNumber = WindowsAgentToolSupport.stringArg(arguments, "phoneNumber");
+        String target = !contactName.isBlank() && !phoneNumber.isBlank()
+                ? contactName + " (" + phoneNumber + ")"
+                : (!contactName.isBlank() ? contactName : phoneNumber);
+        return "Place a phone call to " + (target.isBlank() ? "this contact" : target) + "?";
+    }
+
+    @Override
     public ToolExecutionResult prepareForApproval(ToolContext context, Map<String, Object> arguments) {
         Map<String, Object> params = buildParams(arguments, "prepare");
         if (!params.containsKey("contactName") && !params.containsKey("phoneNumber")) {

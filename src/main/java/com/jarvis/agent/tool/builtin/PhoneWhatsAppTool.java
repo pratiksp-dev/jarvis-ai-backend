@@ -53,6 +53,16 @@ public class PhoneWhatsAppTool implements AgentTool {
     }
 
     @Override
+    public String summarizeForApproval(Map<String, Object> arguments) {
+        String recipient = WindowsAgentToolSupport.stringArg(arguments, "recipient");
+        String phoneNumber = WindowsAgentToolSupport.stringArg(arguments, "phoneNumber");
+        String message = WindowsAgentToolSupport.stringArg(arguments, "message");
+        String target = !recipient.isBlank() ? recipient : phoneNumber;
+        String preview = message.length() > 120 ? message.substring(0, 117) + "..." : message;
+        return "Open WhatsApp for " + (target.isBlank() ? "recipient" : target) + " with message: \"" + preview + "\"?";
+    }
+
+    @Override
     public ToolExecutionResult prepareForApproval(ToolContext context, Map<String, Object> arguments) {
         Map<String, Object> params = buildParams(arguments, "prepare");
         if (!params.containsKey("recipient") && !params.containsKey("phoneNumber")) {

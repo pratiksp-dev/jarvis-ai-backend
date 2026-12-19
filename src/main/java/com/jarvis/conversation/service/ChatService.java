@@ -313,7 +313,12 @@ public class ChatService {
             InputMode mode,
             String languageTag
     ) {
-        String actionSummary = tool.summarizeForApproval(call.arguments());
+        String rawSummary = tool.summarizeForApproval(call.arguments());
+        String actionSummary = rawSummary == null ? "" : rawSummary.trim();
+        if (actionSummary.length() > 240) {
+            actionSummary = actionSummary.substring(0, 237) + "...";
+        }
+        final String finalActionSummary = actionSummary;
         String argsJson = serializeSafe(call.arguments());
 
         return transactionTemplate.execute(status -> {
@@ -325,13 +330,13 @@ public class ChatService {
                     taskRun,
                     tool.name(),
                     tool.riskLevel(),
-                    actionSummary,
+                    finalActionSummary,
                     argsJson
             ));
 
-            String promptText = actionSummary != null && actionSummary.trim().endsWith("?")
-                    ? actionSummary.trim()
-                    : "Are you sure you want to proceed: " + actionSummary;
+            String promptText = finalActionSummary.endsWith("?")
+                    ? finalActionSummary
+                    : "Are you sure you want to proceed: " + finalActionSummary;
             Conversation conversation = session.conversation();
             Message assistantMessage = messageRepository.save(new Message(
                     conversation,

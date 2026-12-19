@@ -61,7 +61,8 @@ public class AgentRelayRegistry {
             "phone_search_contacts",
             "phone_place_call",
             "phone_whatsapp_message",
-            "phone_check_permissions"
+            "phone_check_permissions",
+            "phone_get_device_info"
     );
 
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
@@ -279,12 +280,16 @@ public class AgentRelayRegistry {
         inFlightByCallId.put(callId, pending);
 
         try {
+            Instant issuedAt = Instant.now();
             Map<String, Object> envelope = new LinkedHashMap<>();
             envelope.put("type", "COMMAND");
             envelope.put("callId", callId);
+            envelope.put("correlationId", callId);
             envelope.put("action", action);
             envelope.put("params", params != null ? params : Map.of());
-            envelope.put("issuedAt", Instant.now().toString());
+            envelope.put("issuedAt", issuedAt.toString());
+            envelope.put("createdAt", issuedAt.toString());
+            envelope.put("expiresAt", issuedAt.plusMillis(Math.max(5000L, timeoutMs)).toString());
             sendText(session.wsSession(), objectMapper.writeValueAsString(envelope));
 
             Map<String, Object> result = future.get(Math.max(50L, timeoutMs), TimeUnit.MILLISECONDS);

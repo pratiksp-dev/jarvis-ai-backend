@@ -97,8 +97,9 @@ public class CompositeWindowsAgentClient implements WindowsAgentClient {
 
         validateActionAndParameters(action, params);
 
-        if (relayEnabled) {
-            PairingResolution resolution = resolvePairingForContext(context);
+        boolean isPhoneAction = action != null && action.startsWith("phone_");
+        if (relayEnabled || isPhoneAction) {
+            PairingResolution resolution = resolvePairingForContext(context, action);
             if (resolution.pairing() != null) {
                 AgentPairing pairing = resolution.pairing();
                 AgentRelayRegistry.RelayDispatchOutcome outcome = relayRegistry.sendCommandWithOutcome(
@@ -121,9 +122,8 @@ public class CompositeWindowsAgentClient implements WindowsAgentClient {
                 );
             }
 
-            // Never silently fall back to local loopback if a specific remote device/owner problem was detected,
-            // or if local loopback is disabled (e.g. cloud deployment).
-            if (!localLoopbackEnabled || resolution.errorCode() != DesktopAgentErrorCode.DESKTOP_AGENT_NOT_INSTALLED) {
+            // Never silently fall back to Windows loopback for mobile phone_* actions or when local loopback is disabled.
+            if (isPhoneAction || !localLoopbackEnabled || resolution.errorCode() != DesktopAgentErrorCode.DESKTOP_AGENT_NOT_INSTALLED) {
                 throw new DesktopAgentException(
                         resolution.errorCode(),
                         resolution.message(),
@@ -238,7 +238,7 @@ public class CompositeWindowsAgentClient implements WindowsAgentClient {
             return statusMap(false, false, DesktopAgentErrorCode.DESKTOP_COMPANION_DISABLED.name(), "NONE", null, List.of(), cleanCapability);
         }
         if (relayEnabled) {
-            PairingResolution res = resolvePairingForContext(context);
+            PairingResolution res = resolvePairingForContext(context, cleanCapability);
             if (res.pairing() != null) {
                 AgentPairing pairing = res.pairing();
                 Optional<AgentRelayRegistry.RelaySession> session = relayRegistry.getSession(pairing.getPairingId());
@@ -476,7 +476,8 @@ public class CompositeWindowsAgentClient implements WindowsAgentClient {
         }
     }
 
-    private PairingResolution resolvePairingForContext(ToolContext context) {
+    private PairingResolution resolvePairingForContext(ToolContext context, String action) {
+        final boolean phoneAction = action != null && action.startsWith("phone_");
         String callerUid = (context != null && context.deviceUid() != null && !context.deviceUid().isBlank())
                 ? context.deviceUid().trim().toLowerCase(Locale.ROOT)
                 : "";
@@ -511,17 +512,16 @@ public class CompositeWindowsAgentClient implements WindowsAgentClient {
                             "Device pairing exists only in REVOKED state."
                     );
                 }
-                AgentPairing chosen = activeList.stream()
-                        .filter(p -> relayRegistry.isOnline(p.getPairingId()))
-                        .findFirst()
-                        .orElse(activeList.get(0));
-                return PairingResolution.paired(chosen);
+                boolean hasMatchingPlatform = activeList.stream()
+                        .anyMatch(p -> phoneAction ? isAndroidPairing(p) : !isAndroidPairing(p));
+                if (hasMatchingPlatform) {
+                    return PairingResolution.paired(selectPreferredPairing(activeList, phoneAction));
+                }
             }
         }
 
-        // Non-Windows companion device (e.g. Android phone/tablet) or another browser session
-        // belonging to the same authenticated operator (callerOwnerKey):
-        // select strictly from paired Windows workstations belonging to callerOwnerKey.
+        // Select from paired devices belonging to callerOwnerKey, routing phone_* actions to
+        // Android companions and desktop actions to Windows companions independently.
         List<AgentPairing> ownerPairings = pairingRepository.findByOwnerKeyOrderByCreatedAtDesc(callerOwnerKey);
         if (ownerPairings.isEmpty()) {
             List<AgentPairing> allAnyOwner = pairingRepository.findAllByOrderByCreatedAtDesc();
@@ -556,11 +556,28 @@ public class CompositeWindowsAgentClient implements WindowsAgentClient {
             );
         }
 
-        AgentPairing chosen = activeOwnerPairings.stream()
+        return PairingResolution.paired(selectPreferredPairing(activeOwnerPairings, phoneAction));
+    }
+
+    private boolean isAndroidPairing(AgentPairing pairing) {
+        if (pairing == null || pairing.getDevice() == null || pairing.getDevice().getDeviceType() == null) {
+            return false;
+        }
+        DeviceType type = pairing.getDevice().getDeviceType();
+        return type == DeviceType.ANDROID_MOBILE_COMPANION
+                || type == DeviceType.ANDROID_MOBILE_PWA
+                || type == DeviceType.ANDROID_TABLET_PWA;
+    }
+
+    private AgentPairing selectPreferredPairing(List<AgentPairing> activeList, boolean phoneAction) {
+        List<AgentPairing> platformMatches = activeList.stream()
+                .filter(p -> phoneAction ? isAndroidPairing(p) : !isAndroidPairing(p))
+                .toList();
+        List<AgentPairing> candidates = platformMatches.isEmpty() ? activeList : platformMatches;
+        return candidates.stream()
                 .filter(p -> relayRegistry.isOnline(p.getPairingId()))
                 .findFirst()
-                .orElse(activeOwnerPairings.get(0));
-        return PairingResolution.paired(chosen);
+                .orElse(candidates.get(0));
     }
 
     private Map<String, Object> buildVerifiedPayload(

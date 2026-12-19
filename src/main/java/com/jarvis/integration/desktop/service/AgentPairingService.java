@@ -54,9 +54,10 @@ public class AgentPairingService {
     }
 
     public CreatePairingResponse createPairing(CreatePairingRequest request) {
-        String normalizedUid = (request != null && request.deviceUid() != null && !request.deviceUid().isBlank())
+        String rawUid = (request != null && request.deviceUid() != null && !request.deviceUid().isBlank())
                 ? request.deviceUid().trim().toLowerCase(Locale.ROOT)
                 : UUID.randomUUID().toString();
+        String normalizedUid = rawUid.length() > 36 ? rawUid.substring(0, 36) : rawUid;
         DeviceType deviceType = (request != null && request.deviceType() != null)
                 ? request.deviceType()
                 : DeviceType.WINDOWS_PWA;
