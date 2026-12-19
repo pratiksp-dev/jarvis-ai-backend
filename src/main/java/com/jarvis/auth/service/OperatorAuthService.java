@@ -283,20 +283,15 @@ public class OperatorAuthService {
 
     public int revokeOtherSessions(DeviceSession currentSession) {
         String currentTokenId = currentSession != null ? currentSession.getTokenId() : null;
-        Instant now = Instant.now();
         Integer count = transactionTemplate.execute(status -> {
-            int revoked = 0;
+            int deleted = 0;
             for (DeviceSession s : sessionRepository.findAllByOrderByCreatedAtDesc()) {
-                if (!s.isRevoked()
-                        && s.getExpiresAt() != null
-                        && s.getExpiresAt().isAfter(now)
-                        && (currentTokenId == null || !currentTokenId.equals(s.getTokenId()))) {
-                    s.revoke();
-                    sessionRepository.save(s);
-                    revoked++;
+                if (currentTokenId == null || !currentTokenId.equals(s.getTokenId())) {
+                    sessionRepository.delete(s);
+                    deleted++;
                 }
             }
-            return revoked;
+            return deleted;
         });
         return count != null ? count : 0;
     }
